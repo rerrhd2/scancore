@@ -52,6 +52,7 @@ let detectedType = null;
 let typeQuestion = null;
 let filePurpose = '';
 let noticeState = { text: '', tone: 'info', retry: null };
+let replyLanguage = getLanguage();
 
 function currentFileName() {
   return report?.originalName || report?.name || '';
@@ -276,6 +277,7 @@ function cancelRequest(text = '') {
 
 function clearConversation(text = '') {
   cancelRequest();
+  replyLanguage = getLanguage();
   history = [];
   evaluations = [];
   typeQuestion = null;
@@ -290,7 +292,7 @@ function clearConversation(text = '') {
 }
 
 function chatData(data = snapshot()) {
-  return { language: getLanguage(), category: report ? category.value : 'application', customCategory: customCategory.value.trim(), categoryConfirmed, filePurpose: report ? filePurpose : '', context: '', analysis: data };
+  return { language: replyLanguage, category: report ? category.value : 'application', customCategory: customCategory.value.trim(), categoryConfirmed, filePurpose: report ? filePurpose : '', context: '', analysis: data };
 }
 
 function beginRequest(kind, details = {}) {
@@ -331,6 +333,10 @@ async function sendMessage(text, reuse = null) {
     if (typeof payload.reply !== 'string' || !payload.reply.trim() || payload.reply.length > 4000 || !Array.isArray(payload.reasons) || payload.reasons.length > 5 || payload.reasons.some(reason => typeof reason !== 'string' || reason.length > 400)) throw new Error('Модель вернула некорректный ответ. Попробуйте ещё раз.');
     if (payload.verdict !== null && !Object.hasOwn(labels, payload.verdict)) throw new Error('Модель не вернула корректную оценку. Попробуйте ещё раз.');
     if (payload.verdict && (!analyzedCount(data) || (data.isPending && payload.verdict === 'safe'))) throw new Error('Для такой оценки ещё нет данных. Дождитесь результатов антивирусной проверки.');
+    if (payload.languageChange != null) {
+      if (!['uk', 'ru', 'en'].includes(payload.languageChange)) throw new Error('Модель вернула некорректный ответ. Попробуйте ещё раз.');
+      replyLanguage = payload.languageChange;
+    }
     if (payload.categoryChange != null) {
       if (!report || !validCategory(payload.categoryChange) || payload.verdict !== null || payload.refusal) throw new Error('Не удалось применить новую категорию файла. Выберите её вручную.');
       applyCategory(payload.categoryChange);
@@ -646,6 +652,7 @@ window.addEventListener('resize', updateViewport);
 window.visualViewport?.addEventListener('resize', updateViewport);
 window.visualViewport?.addEventListener('scroll', updateViewport);
 document.addEventListener('scancore:language', () => {
+  replyLanguage = getLanguage();
   if (activeRequest?.kind === 'chat') cancelRequest('Язык изменён. Повторите вопрос, чтобы получить ответ на выбранном языке.');
   refresh();
   setNotice(noticeState.text, noticeState.tone, noticeState.retry);

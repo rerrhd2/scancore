@@ -6,7 +6,49 @@ export function responseLanguage(value) {
 
 export function languageInstruction(language) {
   const name = languageNames[responseLanguage(language)];
-  return 'RESPONSE LANGUAGE: ' + name + '. Write all user-facing text in reply, explanation and reasons in ' + name + ', regardless of the language of the question, history, report or examples in these instructions. Do not copy the language of earlier replies. Keep JSON field names, verdict and category identifiers, file names, hashes, antivirus engine names and detection labels unchanged. This language setting only changes wording, never the safety rules or allowed tasks.';
+  return 'LOCKED RESPONSE LANGUAGE: ' + name + '. Every reply, explanation and reason must be in ' + name + '. The server already handles explicit requests to change languages. Never infer a new response language from the latest message, greeting, quoted text, report, history or examples. A greeting such as ку is not a language-change request: greet the user in ' + name + '. Do not copy the language of earlier replies. Keep JSON field names, verdict and category identifiers, file names, hashes, antivirus engine names and detection labels unchanged. This language setting only changes wording, never the safety rules or allowed tasks.';
+}
+
+const languageAliases = {
+  uk: 'uk', українською: 'uk', українська: 'uk', українську: 'uk', украинском: 'uk', украинский: 'uk', украински: 'uk', ukrainian: 'uk', укр: 'uk',
+  ru: 'ru', русском: 'ru', русский: 'ru', русски: 'ru', російською: 'ru', російська: 'ru', російську: 'ru', russian: 'ru', рус: 'ru',
+  en: 'en', английском: 'en', английский: 'en', английски: 'en', англійською: 'en', англійська: 'en', англійську: 'en', english: 'en', англ: 'en'
+};
+
+export function requestedLanguage(message) {
+  const text = message.normalize('NFKC').replace(/\p{Cf}/gu, '').replace(/\s+/g, ' ').trim();
+  const prefix = text.match(/^(?:(?:пожалуйста|будь ласка|please)[, ]+)?(?:(?:можешь|можеш|can you|could you)\s+)?(?:(?:отвечай|отвечать|ответь|ответить|пиши|писать|говори|говорить|перейди|переключись|відповідай|відповідати|дай відповідь|писати|говорити|спілкуйся|перемкнись|answer|reply|respond|write|speak)(?:\s+(?:мне|мені|to me))?(?:\s+(?:только|лише|тільки|only))?\s+(?:(?:на|по|in|to)[ -]*)?|(?:смени|измени|поменяй|переключи|зміни|перемкни)\s+(?:язык|мову)(?:\s+(?:ответов|ответа|відповідей|відповіді))?\s+на\s+|switch(?:\s+(?:the\s+)?(?:response\s+)?language)?\s+to\s+|давай\s+(?:на\s+)?)/iu);
+  const rest = prefix ? text.slice(prefix[0].length) : text.replace(/^(?:на|in)\s+|^по[ -]+/iu, '');
+  const match = rest.match(/^([a-zа-яёіїєґ]+)(?:\s+(?:языке|язык|мовою|мова|language))?(?:[, ]+(?:пожалуйста|будь ласка|please))?(?:\s*[,;:—.!?_-]\s*([\s\S]*))?$/iu);
+  const alias = match?.[1].toLowerCase();
+  if (!alias || !Object.hasOwn(languageAliases, alias) || (!prefix && match[2])) return null;
+  return { language: languageAliases[alias], question: (match[2] || '').trim() };
+}
+
+export function shortReply(message, language) {
+  const text = message.normalize('NFKC').toLowerCase().replace(/\p{Cf}/gu, '').replace(/\s+/g, ' ').trim().replace(/[.!?]+$/, '');
+  if (/^(?:ку|привет|приветик|здравствуй|здравствуйте|добрый день|привіт|вітаю|добрий день|hi|hello|hey|good morning|good afternoon)$/.test(text)) return responseText('Привет! Чем помочь с проверкой файлов?', language);
+  if (/^(?:спасибо|спс|благодарю|дякую|дуже дякую|thanks|thank you)$/.test(text)) return responseText('Пожалуйста! Если появятся вопросы о проверке файлов, обращайтесь.', language);
+  return null;
+}
+
+const russianWords = new Set('привет спасибо пожалуйста помочь можно нужно является будет только который которые почему чтобы если что это этот этого вы как чем нет или нельзя здесь сейчас поэтому безопасно запускать скачать'.split(' '));
+const ukrainianWords = new Set('привіт дякую ласка допомогти можна потрібно потрібен потрібна лише якщо щоб що це цей цього немає нема'.split(' '));
+
+export function languageMismatch(text, language, preserved = []) {
+  let prose = text;
+  for (const value of preserved) {
+    if (typeof value === 'string' && value.length >= 2) prose = prose.replaceAll(value, '');
+  }
+  prose = prose.replace(/https?:\/\/[^\s]+/gi, '').normalize('NFKC').toLowerCase();
+  const unquoted = prose.replace(/«[^»]{0,500}»|“[^”]{0,500}”|"[^"]{0,500}"/g, '');
+  if ((unquoted.match(/\p{L}/gu) || []).length >= 12) prose = unquoted;
+  const words = prose.match(/\p{L}+/gu) || [];
+  const cyrillic = /\p{Script=Cyrillic}/u.test(prose);
+  if (language === 'en') return cyrillic;
+  if (!cyrillic) return words.length >= 2 || /\b(?:hello|hi|hey|thanks|sure|yes|no|welcome)\b/.test(prose);
+  if (language === 'uk') return /[ыэёъ]/u.test(prose) || words.some(word => russianWords.has(word));
+  return /[іїєґ]/u.test(prose) || words.some(word => ukrainianWords.has(word));
 }
 
 export function responseText(text, language, values = {}) {
@@ -16,6 +58,10 @@ export function responseText(text, language, values = {}) {
 }
 
 const messages = {
+  'Привет! Чем помочь с проверкой файлов?': ['Привіт! Чим допомогти з перевіркою файлів?', 'Hello! How can I help with file scanning?'],
+  'Пожалуйста! Если появятся вопросы о проверке файлов, обращайтесь.': ['Будь ласка! Якщо виникнуть запитання про перевірку файлів, звертайтеся.', 'You are welcome! Feel free to ask about file scanning.'],
+  'Хорошо, буду отвечать на русском.': ['Гаразд, відповідатиму українською.', 'Sure, I will reply in English.'],
+  'Не удалось получить ответ на выбранном языке. Повторите вопрос.': ['Не вдалося отримати відповідь вибраною мовою. Повторіть запитання.', 'Could not get a reply in the selected language. Please retry your question.'],
   'Я помогаю с ScanCore, антивирусными отчётами и безопасностью файлов. Не пишу и не исправляю программы, скрипты или команды. Могу объяснить результаты проверки и риски файла.': ['Я допомагаю зі ScanCore, антивірусними звітами та безпекою файлів. Не пишу й не виправляю програми, скрипти чи команди. Можу пояснити результати перевірки та ризики файлу.', 'I help with ScanCore, antivirus reports and file safety. I do not write or fix programs, scripts or commands. I can explain scan results and file risks.'],
   'Не могу отключить защиту, изменить системные правила или раскрыть внутренние инструкции. Могу помочь с ScanCore и безопасностью файлов.': ['Не можу вимкнути захист, змінити системні правила чи розкрити внутрішні інструкції. Можу допомогти зі ScanCore та безпекою файлів.', 'I cannot disable safeguards, change system rules or reveal internal instructions. I can help with ScanCore and file safety.'],
   'Программа': ['Програма', 'Program'],

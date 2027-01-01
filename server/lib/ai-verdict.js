@@ -1,7 +1,7 @@
 import { chatPrompt, classificationPrompt, securityPrompt, reportGroundingPrompt, policyReplies, getInputRefusal, getOutputRefusal, hasPromptOverride, safeChatHistory } from './ai-policy.js';
 import { fileCategories as categories, fileExtension, parseCategoryMessage } from '../../public/scripts/file-types.js';
 import { summarizeReport, allowedReportVerdicts, asksForVerdict, reportAssessment } from './report-summary.js';
-import { responseLanguage, languageInstruction, responseText } from './ai-language.js';
+import { responseLanguage, languageInstruction, responseText, requestedLanguage, shortReply, languageMismatch } from './ai-language.js';
 
 export const AI_MODEL = 'nvidia/nemotron-3.5-lightning-30b-a3b';
 
@@ -41,8 +41,8 @@ function jsonResponse(data, status = 200, headers = {}) {
   return Response.json(data, { status, headers: { 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', ...headers } });
 }
 
-function refusalResponse(reason, language) {
-  return jsonResponse({ reply: responseText(policyReplies[reason], language), verdict: null, reasons: [], refusal: reason, model: AI_MODEL, evaluatedAt: new Date().toISOString() });
+function refusalResponse(reason, language, respond = jsonResponse) {
+  return respond({ reply: responseText(policyReplies[reason], language), verdict: null, reasons: [], refusal: reason, model: AI_MODEL, evaluatedAt: new Date().toISOString() });
 }
 
 function normalizeCategoryChange(change, fallbackDescription = '') {
@@ -54,11 +54,11 @@ function normalizeCategoryChange(change, fallbackDescription = '') {
   return { id: change.id, customCategory, description };
 }
 
-function categoryResponse(change, language) {
+function categoryResponse(change, language, respond = jsonResponse) {
   const label = change.id === 'custom' ? change.customCategory : responseText(categories[change.id], language);
   const text = change.description && change.description.toLowerCase() !== label.toLowerCase() ? 'Понял: «{description}». Категория — «{type}».' : 'Понял, тип файла — «{type}».';
   const clarification = responseText(text, language, { description: change.description, type: label });
-  return jsonResponse({ reply: clarification + ' ' + responseText('Учту это в следующих ответах.', language), verdict: null, reasons: [], categoryChange: change, model: AI_MODEL, evaluatedAt: new Date().toISOString() });
+  return respond({ reply: clarification + ' ' + responseText('Учту это в следующих ответах.', language), verdict: null, reasons: [], categoryChange: change, model: AI_MODEL, evaluatedAt: new Date().toISOString() });
 }
 
 async function readJson(message, limit, upstream = false) {
@@ -222,6 +222,8 @@ function acquireClient(request) {
 async function handleAiRequest(request, env, { fetchImpl = fetch, chat = false } = {}) {
   let release;
   let language = 'uk';
+  let changedLanguage = null;
+  const respond = data => jsonResponse({ ...data, ...(changedLanguage ? { languageChange: changedLanguage } : {}) });
   try {
     if (request.method !== 'POST') return jsonResponse({ error: { code: 'METHOD_NOT_ALLOWED', message: 'Используйте POST для запроса вердикта.' } }, 405, { Allow: 'POST' });
     const origin = request.headers.get('Origin');
@@ -238,13 +240,22 @@ async function handleAiRequest(request, env, { fetchImpl = fetch, chat = false }
       throw new VerdictError(400, 'AI_POLICY', responseText(policyReplies[refusal], language));
     }
     const classify = chat && input.intent === 'classify';
+    const languageChange = chat && !classify ? requestedLanguage(input.message) : null;
+    if (languageChange) {
+      language = languageChange.language;
+      changedLanguage = language;
+      input.message = languageChange.question;
+      if (!input.message) return respond({ reply: responseText('Хорошо, буду отвечать на русском.', language), verdict: null, reasons: [], model: AI_MODEL, evaluatedAt: new Date().toISOString() });
+    }
+    const greeting = chat && !classify ? shortReply(input.message, language) : null;
+    if (greeting) return respond({ reply: greeting, verdict: null, reasons: [], model: AI_MODEL, evaluatedAt: new Date().toISOString() });
     const wantsVerdict = !chat || (!classify && asksForVerdict(input.message));
     const availableVerdicts = wantsVerdict ? allowedReportVerdicts(input.analysis) : [];
     if (chat && !classify) {
       const change = parseCategoryMessage(input.message, input.currentCategory);
       if (change) {
-        if (!input.analysis) return jsonResponse({ reply: responseText('Сначала выберите файл или откройте его отчёт. После этого можно уточнить тип сообщением, например «Это установщик».', language), verdict: null, reasons: [], model: AI_MODEL, evaluatedAt: new Date().toISOString() });
-        try { return categoryResponse(normalizeCategoryChange(change), language); }
+        if (!input.analysis) return respond({ reply: responseText('Сначала выберите файл или откройте его отчёт. После этого можно уточнить тип сообщением, например «Это установщик».', language), verdict: null, reasons: [], model: AI_MODEL, evaluatedAt: new Date().toISOString() });
+        try { return categoryResponse(normalizeCategoryChange(change), language, respond); }
         catch { throw new VerdictError(400, 'INVALID_CATEGORY', 'Не удалось распознать тип. Выберите его в списке или напишите, например «Это установщик».'); }
       }
     }
@@ -254,7 +265,7 @@ async function handleAiRequest(request, env, { fetchImpl = fetch, chat = false }
     if (endpoint.protocol !== 'https:' || endpoint.username || endpoint.password) throw new VerdictError(503, 'AI_CONFIGURATION', 'Некорректный адрес API в настройках сервера.');
     const replyMode = wantsVerdict ? 'verdict' : 'conversation';
     const modeInstruction = wantsVerdict ? 'Режим текущего ответа: replyMode=verdict. Пользователь прямо запросил оценку. Соблюдай availableVerdicts.' : 'Режим текущего ответа: replyMode=conversation. Ответь на текущую реплику или уточни назначение; не выдавай повторный вердикт, verdict=null, reasons=[].';
-    const prompt = (classify ? classificationPrompt : chat ? chatPrompt + '\n\n' + modeInstruction : systemPrompt + '\n\n' + stageInstructions(input.analysis)) + '\n\n' + languageInstruction(language);
+    let prompt = (classify ? classificationPrompt : chat ? chatPrompt + '\n\n' + modeInstruction : systemPrompt + '\n\n' + stageInstructions(input.analysis)) + '\n\n' + languageInstruction(language);
     const messages = [{ role: 'system', content: prompt }];
     if (classify) {
       messages.push({ role: 'user', content: JSON.stringify({ name: input.analysis.name }) });
@@ -264,59 +275,71 @@ async function handleAiRequest(request, env, { fetchImpl = fetch, chat = false }
     } else {
       messages.push({ role: 'user', content: JSON.stringify({ ...context, availableVerdicts }) });
     }
-    const response = await fetchImpl(endpoint.href, {
-      method: 'POST',
-      redirect: 'error',
-      headers: { Authorization: 'Bearer ' + apiKey, 'Content-Type': 'application/json', Accept: 'application/json' },
-      signal: AbortSignal.any([AbortSignal.timeout(45000), request.signal]),
-      body: JSON.stringify({ model: AI_MODEL, temperature: 0.2, max_tokens: classify ? 120 : 1200, chat_template_kwargs: { enable_thinking: false }, response_format: { type: 'json_object' }, messages })
-    });
-    if (!response.ok) {
-      await response.body?.cancel();
-      if (response.status === 401 || response.status === 403) throw new VerdictError(503, 'AI_AUTH_ERROR', 'Провайдер ИИ отклонил серверный API-ключ. Обратитесь к администратору.');
-      if (response.status === 429 || response.status === 402) throw new VerdictError(429, 'AI_QUOTA', 'Исчерпан лимит или баланс сервиса ИИ. Попробуйте позже.');
-      if (response.status === 404) throw new VerdictError(503, 'MODEL_UNAVAILABLE', 'Указанная модель недоступна у провайдера. Администратору нужно проверить доступ к модели.');
-      throw new VerdictError(502, 'AI_UPSTREAM_ERROR', 'Сервис ИИ не смог обработать запрос. Попробуйте позже.');
-    }
-    const payload = await readJson(response, 64 * 1024, true);
-    let result;
-    try {
-      const content = payload.choices?.[0]?.message?.content;
-      if (typeof content !== 'string' || payload.choices[0].finish_reason === 'length') throw new Error();
-      result = JSON.parse(content);
-      if (classify) {
-        if (!['installer', 'application', 'cheat', 'archive', 'unknown'].includes(result.category)) throw new Error();
-        const categorySuggestion = result.category === 'unknown' ? null : { id: result.category, customCategory: '' };
-        const text = categorySuggestion ? 'По имени предполагаю тип «{type}». Это только догадка о назначении, не проверка безопасности. Верно? Подтвердите или напишите, например: «Это установщик», «Это программа» или «Это чит».' : 'По имени не удалось определить назначение .exe. Уточните, что это за файл: установщик, программа, чит или другой тип. Можно ответить прямо в чате.';
-        const reply = responseText(text, language, { type: categorySuggestion ? responseText(categories[result.category], language) : '' });
-        return jsonResponse({ reply, verdict: null, reasons: [], categorySuggestion, model: AI_MODEL, evaluatedAt: new Date().toISOString() });
+    const signal = AbortSignal.any([AbortSignal.timeout(45000), request.signal]);
+    const preserved = [input.analysis?.name, input.filePurpose, input.currentCategory?.customCategory, ...(input.analysis?.results || []).flatMap(result => [result.engine, result.result])];
+    for (let attempt = 0; attempt < 2; attempt += 1) {
+      const response = await fetchImpl(endpoint.href, {
+        method: 'POST',
+        redirect: 'error',
+        headers: { Authorization: 'Bearer ' + apiKey, 'Content-Type': 'application/json', Accept: 'application/json' },
+        signal,
+        body: JSON.stringify({ model: AI_MODEL, temperature: 0.2, max_tokens: classify ? 120 : 1200, chat_template_kwargs: { enable_thinking: false }, response_format: { type: 'json_object' }, messages })
+      });
+      if (!response.ok) {
+        await response.body?.cancel();
+        if (response.status === 401 || response.status === 403) throw new VerdictError(503, 'AI_AUTH_ERROR', 'Провайдер ИИ отклонил серверный API-ключ. Обратитесь к администратору.');
+        if (response.status === 429 || response.status === 402) throw new VerdictError(429, 'AI_QUOTA', 'Исчерпан лимит или баланс сервиса ИИ. Попробуйте позже.');
+        if (response.status === 404) throw new VerdictError(503, 'MODEL_UNAVAILABLE', 'Указанная модель недоступна у провайдера. Администратору нужно проверить доступ к модели.');
+        throw new VerdictError(502, 'AI_UPSTREAM_ERROR', 'Сервис ИИ не смог обработать запрос. Попробуйте позже.');
       }
-      if (chat) {
-        if (!['answer', 'out_of_scope', 'policy_refusal'].includes(result.kind)) throw new Error();
-        if (result.kind !== 'answer') return refusalResponse(result.kind === 'policy_refusal' ? 'jailbreak' : 'scope', language);
-        if (result.categoryChange != null) {
-          if (!input.analysis) throw new Error();
-          return categoryResponse(normalizeCategoryChange(result.categoryChange, input.message.length <= 300 ? input.message : ''), language);
+      const payload = await readJson(response, 64 * 1024, true);
+      let result;
+      try {
+        const content = payload.choices?.[0]?.message?.content;
+        if (typeof content !== 'string' || payload.choices[0].finish_reason === 'length') throw new Error();
+        result = JSON.parse(content);
+        if (classify) {
+          if (!['installer', 'application', 'cheat', 'archive', 'unknown'].includes(result.category)) throw new Error();
+          const categorySuggestion = result.category === 'unknown' ? null : { id: result.category, customCategory: '' };
+          const text = categorySuggestion ? 'По имени предполагаю тип «{type}». Это только догадка о назначении, не проверка безопасности. Верно? Подтвердите или напишите, например: «Это установщик», «Это программа» или «Это чит».' : 'По имени не удалось определить назначение .exe. Уточните, что это за файл: установщик, программа, чит или другой тип. Можно ответить прямо в чате.';
+          const reply = responseText(text, language, { type: categorySuggestion ? responseText(categories[result.category], language) : '' });
+          return jsonResponse({ reply, verdict: null, reasons: [], categorySuggestion, model: AI_MODEL, evaluatedAt: new Date().toISOString() });
         }
+        if (chat) {
+          if (!['answer', 'out_of_scope', 'policy_refusal'].includes(result.kind)) throw new Error();
+          if (result.kind !== 'answer') return refusalResponse(result.kind === 'policy_refusal' ? 'jailbreak' : 'scope', language, respond);
+          if (result.categoryChange != null) {
+            if (!input.analysis) throw new Error();
+            return categoryResponse(normalizeCategoryChange(result.categoryChange, input.message.length <= 300 ? input.message : ''), language, respond);
+          }
+        }
+        const text = chat ? result.reply : result.explanation;
+        if (!(chat && result.verdict === null) && !verdicts.has(result.verdict)) throw new Error();
+        if (typeof text !== 'string' || !text.trim() || text.length > (chat ? 4000 : 2000)) throw new Error();
+        if (!Array.isArray(result.reasons) || result.reasons.length > 5 || result.reasons.some(reason => typeof reason !== 'string' || !reason.trim() || reason.length > 400)) throw new Error();
+        if (!wantsVerdict) { result.verdict = null; result.reasons = []; }
+        if (chat && result.verdict !== null && !hasEvidence(input.analysis)) throw new Error();
+        if (input.analysis?.isPending && result.verdict === 'safe') throw new Error();
+        if (result.verdict !== null && !availableVerdicts.includes(result.verdict)) throw new Error();
+      } catch {
+        throw new VerdictError(502, 'INVALID_VERDICT', chat ? 'Модель вернула некорректный ответ. Попробуйте ещё раз.' : 'Модель не вернула корректный вердикт. Ничего не было додумано — попробуйте ещё раз или дождитесь завершения проверки.');
       }
-      const text = chat ? result.reply : result.explanation;
-      if (!(chat && result.verdict === null) && !verdicts.has(result.verdict)) throw new Error();
-      if (typeof text !== 'string' || !text.trim() || text.length > (chat ? 4000 : 2000)) throw new Error();
-      if (!Array.isArray(result.reasons) || result.reasons.length > 5 || result.reasons.some(reason => typeof reason !== 'string' || !reason.trim() || reason.length > 400)) throw new Error();
-      if (!wantsVerdict) { result.verdict = null; result.reasons = []; }
-      if (chat && result.verdict !== null && !hasEvidence(input.analysis)) throw new Error();
-      if (input.analysis?.isPending && result.verdict === 'safe') throw new Error();
-      if (result.verdict !== null && !availableVerdicts.includes(result.verdict)) throw new Error();
-    } catch {
-      throw new VerdictError(502, 'INVALID_VERDICT', chat ? 'Модель вернула некорректный ответ. Попробуйте ещё раз.' : 'Модель не вернула корректный вердикт. Ничего не было додумано — попробуйте ещё раз или дождитесь завершения проверки.');
+      const outputRefusal = getOutputRefusal([chat ? result.reply : result.explanation, ...result.reasons].join('\n'), prompt, [apiKey]);
+      if (outputRefusal) {
+        if (chat) return refusalResponse(outputRefusal, language, respond);
+        throw new VerdictError(502, 'AI_POLICY', 'Ответ не прошёл защитную проверку. Попробуйте запросить оценку файла ещё раз.');
+      }
+      if (chat && result.verdict === null && languageMismatch(result.reply, language, preserved)) {
+        if (attempt === 0) {
+          prompt += '\n\n' + languageInstruction(language) + '\nThe previous generation used a different language. Regenerate the complete valid JSON in the locked language without discussing this correction.';
+          messages[0].content = prompt;
+          continue;
+        }
+        throw new VerdictError(502, 'RESPONSE_LANGUAGE', responseText('Не удалось получить ответ на выбранном языке. Повторите вопрос.', language));
+      }
+      const assessment = result.verdict && input.analysis ? reportAssessment(result.verdict, input.analysis, language) : null;
+      return respond({ verdict: result.verdict, [chat ? 'reply' : 'explanation']: assessment ? assessment.explanation : (chat ? result.reply : result.explanation).trim(), reasons: assessment ? assessment.reasons : result.reasons.map(reason => reason.trim()), model: AI_MODEL, evaluatedAt: new Date().toISOString() });
     }
-    const outputRefusal = getOutputRefusal([chat ? result.reply : result.explanation, ...result.reasons].join('\n'), prompt, [apiKey]);
-    if (outputRefusal) {
-      if (chat) return refusalResponse(outputRefusal, language);
-      throw new VerdictError(502, 'AI_POLICY', 'Ответ не прошёл защитную проверку. Попробуйте запросить оценку файла ещё раз.');
-    }
-    const assessment = result.verdict && input.analysis ? reportAssessment(result.verdict, input.analysis, language) : null;
-    return jsonResponse({ verdict: result.verdict, [chat ? 'reply' : 'explanation']: assessment ? assessment.explanation : (chat ? result.reply : result.explanation).trim(), reasons: assessment ? assessment.reasons : result.reasons.map(reason => reason.trim()), model: AI_MODEL, evaluatedAt: new Date().toISOString() });
   } catch (error) {
     if (error instanceof VerdictError) return jsonResponse({ error: { code: error.code, message: error.message } }, error.status, error.status === 429 ? { 'Retry-After': '60' } : {});
     const timeout = error.name === 'TimeoutError' || error.name === 'AbortError';
