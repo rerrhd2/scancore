@@ -1,0 +1,286 @@
+<!doctype html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0b1019" />
+  <meta name="description" content="Проверка файлов, ссылок и хэшей на основе данных VirusTotal."  data-i18n-content />
+  <title data-i18n>ScanCore — проверка файлов и ссылок</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="icon" type="image/svg+xml" href="/Icons/icon.svg" />
+  <link rel="stylesheet" href="/style.css" />
+  <link rel="stylesheet" href="/glass.css" />
+  <link rel="stylesheet" href="/assistant.css" />
+</head>
+<body>
+  <div class="ambient" aria-hidden="true"></div>
+  <div class="app-shell">
+    <header class="topbar">
+      <a class="brand" href="#" id="brandHome" aria-label="ScanCore">
+        <img class="brand-logo" src="/Icons/icon.svg" alt="" />
+        <span>ScanCore</span>
+      </a>
+
+      <label class="header-search" for="headerSearch">
+        <img src="/Icons/search.svg" alt="" />
+        <input id="headerSearch" type="search" placeholder="Найти отчёт по хэшу" aria-label="Поиск по хэшу файла"  data-i18n-placeholder data-i18n-label />
+        <kbd>Ctrl K</kbd>
+      </label>
+
+      <div class="account-menu">
+        <button class="account-btn" id="accountBtn" type="button" aria-label="Профиль" title="Профиль" aria-expanded="false" aria-controls="accountDropdown" data-i18n-title data-i18n-label>
+          <img src="/Icons/account.svg" alt="" />
+        </button>
+
+        <div class="account-dropdown" id="accountDropdown" hidden>
+          <div class="dropdown-section-title" data-i18n>Профиль</div>
+          <div class="profile-language">
+            <label for="languageSelect" data-i18n>Язык</label>
+            <select id="languageSelect" aria-label="Язык интерфейса" data-i18n-label>
+              <option value="uk" lang="uk" selected>Українська</option>
+              <option value="ru" lang="ru">Русский</option>
+              <option value="en" lang="en">English</option>
+            </select>
+          </div>
+          <div class="dropdown-divider"></div>
+          <div class="dropdown-section-title" data-i18n>История сканирования</div>
+          <div id="historyList"></div>
+          <div class="dropdown-divider"></div>
+          <button class="dropdown-item dropdown-clear" id="clearHistoryBtn" type="button">
+            <span data-i18n>Очистить историю</span>
+          </button>
+          <a class="dropdown-item dropdown-link-main" href="https://www.virustotal.com" target="_blank" rel="noopener noreferrer">
+            <span data-i18n>Открыть VirusTotal</span>
+            <svg class="vt-icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M11.6 12 3 21h18V3H3l8.6 9Zm-3.1-6.5H19v13H8.5l6.2-6.5-6.2-6.5Z"/>
+            </svg>
+          </a>
+        </div>
+      </div>
+    </header>
+
+    <main class="main-content" id="scannerView">
+      <div class="hero-copy">
+        <div class="hero-title-row"><img class="hero-logo" src="/Icons/icon.svg" alt="" /><h1>ScanCore</h1></div>
+        <p class="hero-description" data-i18n>Проверка файлов, ссылок и хэшей</p>
+      </div>
+
+      <section class="scanner-card" aria-label="Сканер угроз" data-i18n-label>
+        <div class="tabs" role="tablist" aria-label="Тип проверки" data-i18n-label>
+          <button class="tab active" data-mode="file" role="tab" aria-selected="true" aria-controls="filePanel">
+            <img src="/Icons/file.svg" alt="" />
+            <span data-i18n>Файл</span>
+          </button>
+          <button class="tab" data-mode="url" role="tab" aria-selected="false" aria-controls="inputPanel">
+            <img src="/Icons/link.svg" alt="" />
+            <span>URL</span>
+          </button>
+          <button class="tab" data-mode="search" role="tab" aria-selected="false" aria-controls="inputPanel">
+            <img src="/Icons/search.svg" alt="" />
+            <span data-i18n>Поиск</span>
+          </button>
+        </div>
+
+        <div class="file-panel" id="filePanel" role="tabpanel">
+          <div class="upload-icon scanner-icon" aria-hidden="true">
+            <img src="/Icons/file.svg" alt="" />
+          </div>
+          <p class="dropzone-title" data-i18n>Перетащите файл сюда</p>
+          <p class="dropzone-subtitle" data-i18n>или выберите его на устройстве</p>
+          <button class="choose-btn" id="chooseFileBtn" type="button" data-i18n>Выбрать файл</button>
+          <input id="fileInput" type="file" hidden />
+          <p class="file-hint" data-i18n>Программы, скрипты, архивы и документы до 32 МБ. Без фото, видео и аудио.</p>
+        </div>
+
+        <div class="input-panel" id="inputPanel" role="tabpanel" hidden>
+          <div class="input-panel-copy">
+            <span class="input-panel-icon scanner-icon" aria-hidden="true">
+              <img id="inputPanelIcon" src="/Icons/link.svg" alt="" />
+            </span>
+            <h2 id="inputPanelTitle" data-i18n>Проверка ссылки</h2>
+            <p id="inputPanelDescription" data-i18n>Вставьте URL, домен или IP-адрес для анализа</p>
+          </div>
+          <div class="url-row">
+            <input id="targetInput" type="text" aria-labelledby="inputPanelTitle" placeholder="Введите URL, домен или IP-адрес"  data-i18n-placeholder />
+            <button class="scan-btn" id="scanBtn" type="button" data-i18n>Проверить</button>
+          </div>
+        </div>
+
+        <div class="status" id="status" aria-live="polite"></div>
+      </section>
+    </main>
+
+    <section class="report-view" id="reportView" hidden>
+      <div class="report-top">
+        <div class="score-box">
+          <div class="score-ring" id="scoreRing">
+            <div class="score-inner">
+              <span class="score-num" id="scoreNum">0</span>
+              <span class="score-total" id="scoreTotal">/ 0</span>
+            </div>
+          </div>
+          <div class="community-row">
+            <span data-i18n>Репутация</span>
+            <span class="community-badge" id="communityScore">0</span>
+          </div>
+        </div>
+
+        <div class="report-summary">
+          <div class="summary-banner" id="summaryBanner" hidden>
+            <div class="summary-status-wrap">
+              <span class="summary-spinner" id="summarySpinner" hidden></span>
+              <div class="summary-text" id="summaryText" data-i18n>Файл не отмечен как вредоносный</div>
+            </div>
+            <div class="summary-actions">
+              <button class="report-action-btn" id="copyLinkBtn" type="button" data-i18n>Копировать ссылку</button>
+              <button class="report-action-btn" id="backToScanBtn" type="button" data-i18n>Новый скан</button>
+              <a class="report-action-btn" id="vtExternalLink" href="https://www.virustotal.com" target="_blank" rel="noopener noreferrer">VirusTotal</a>
+            </div>
+            <div class="banner-progress" id="bannerProgress" hidden>
+              <div class="banner-progress-bar" id="bannerProgressBar"></div>
+            </div>
+          </div>
+
+          <div class="summary-meta">
+            <div class="meta-main">
+              <div class="meta-hash" id="reportHash"></div>
+              <div class="meta-name" id="reportName"></div>
+              <div class="meta-tags" id="reportTags"></div>
+            </div>
+            <div class="meta-side">
+              <div class="meta-stat">
+                <span class="meta-label" data-i18n>Размер</span>
+                <span class="meta-value" id="reportSize">—</span>
+              </div>
+              <div class="meta-stat">
+                <span class="meta-label" data-i18n>Последняя проверка</span>
+                <span class="meta-value" id="reportDate">—</span>
+              </div>
+              <div class="type-badge" id="reportTypeBadge">FILE</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="report-tabs">
+        <button class="report-tab active" data-rtab="detection" type="button" data-i18n>Результаты</button>
+        <button class="report-tab" data-rtab="details" type="button" data-i18n>Подробности</button>
+      </div>
+
+      <div class="report-panel" id="detectionPanel">
+        <div class="vendors-header">
+          <span data-i18n>Результаты антивирусов</span>
+          <span class="vendors-count" id="vendorsCount"></span>
+        </div>
+        <div class="vendors-grid" id="vendorsGrid"></div>
+      </div>
+
+      <div class="report-panel" id="detailsPanel" hidden>
+        <div class="details-list" id="detailsList"></div>
+      </div>
+    </section>
+  </div>
+
+  <div class="assistant-scrim" id="assistantScrim" aria-hidden="true" hidden></div>
+  <button class="assistant-launcher" id="assistantLauncher" type="button" aria-label="Открыть помощника NVIDIA" aria-controls="assistantPanel" aria-expanded="false" title="Помощник NVIDIA. Кружок можно перетаскивать." data-i18n-title data-i18n-label>
+    <img src="/Icons/nvidia-assistant.webp" alt="" draggable="false" />
+    <span class="assistant-launcher-badge" aria-hidden="true">AI</span>
+    <span class="assistant-unread" id="assistantUnread" aria-hidden="true" hidden>1</span>
+  </button>
+
+  <section class="assistant-window" id="assistantPanel" role="dialog" aria-modal="false" aria-labelledby="assistantTitle" tabindex="-1" hidden>
+    <header class="assistant-header" id="assistantDragHandle" title="Перетащите заголовок, чтобы переместить чат" data-i18n-title>
+      <div class="assistant-brand">
+        <img class="assistant-avatar" src="/Icons/nvidia-assistant.webp" alt="" draggable="false" />
+        <div><h2 id="assistantTitle" data-i18n>Помощник ScanCore</h2><p>NVIDIA · Nemotron 3.5 Lightning</p></div>
+      </div>
+      <div class="assistant-actions">
+        <button class="assistant-icon-btn" id="assistantNewChat" type="button" aria-label="Начать новый диалог" title="Новый диалог" data-i18n-title data-i18n-label>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
+        </button>
+        <button class="assistant-icon-btn" id="assistantExpand" type="button" aria-label="Развернуть чат на весь экран" aria-pressed="false" title="На весь экран" data-i18n-title data-i18n-label>
+          <svg id="assistantExpandIcon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m13-5v5h-5" /></svg>
+          <svg id="assistantRestoreIcon" viewBox="0 0 24 24" aria-hidden="true" hidden><path d="M8 3v5H3m13-5v5h5M3 16h5v5m13-5h-5v5" /></svg>
+        </button>
+        <button class="assistant-icon-btn" id="assistantClose" type="button" aria-label="Закрыть чат" title="Закрыть" data-i18n-title data-i18n-label>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" /></svg>
+        </button>
+      </div>
+    </header>
+
+    <div class="assistant-context">
+      <div class="assistant-file-row">
+        <img src="/Icons/file.svg" alt="" />
+        <div><strong id="assistantFileName">Файл пока не выбран</strong><span id="assistantFileStatus" data-i18n>Могу объяснить проверку и ответить на вопросы</span></div>
+      </div>
+      <div class="assistant-file-options" id="assistantFileOptions" hidden>
+        <label for="assistantCategory" data-i18n>Категория</label>
+        <select id="assistantCategory">
+          <option value="cheat" data-i18n>Чит / трейнер / мод</option>
+          <option value="application" selected data-i18n>Программа</option>
+          <option value="installer" data-i18n>Установщик</option>
+          <option value="script" data-i18n>Скрипт</option>
+          <option value="archive" data-i18n>Архив</option>
+          <option value="document" data-i18n>Документ</option>
+          <option value="custom" data-i18n>Свой вариант</option>
+        </select>
+        <label class="assistant-sr-only" for="assistantCustomCategory" data-i18n>Ваша категория файла</label>
+        <input id="assistantCustomCategory" type="text" maxlength="100" placeholder="Например, расширение браузера" autocomplete="off" hidden  data-i18n-placeholder />
+      </div>
+      <p class="assistant-category-status" id="assistantCategoryStatus" role="status" hidden></p>
+      <p class="assistant-file-purpose" id="assistantFilePurpose" hidden></p>
+      <div class="assistant-type-actions" id="assistantTypeActions" aria-label="Уточнить тип файла" hidden data-i18n-label>
+        <button type="button" data-category="installer" data-i18n>Установщик</button>
+        <button type="button" data-category="application" data-i18n>Программа</button>
+        <button type="button" data-category="cheat" data-i18n>Чит / мод</button>
+      </div>
+    </div>
+
+    <div class="assistant-thread" id="assistantMessages" role="log" aria-label="Диалог с помощником" aria-live="polite" aria-relevant="additions" data-i18n-label>
+      <div class="assistant-welcome" id="assistantWelcome">
+        <span class="assistant-welcome-icon"><img src="/Icons/nvidia-assistant.webp" alt="" draggable="false" /></span>
+        <h3 data-i18n>Разберёмся вместе</h3>
+        <p id="assistantWelcomeText" data-i18n>Помогу с ScanCore, проверкой файлов и результатами антивирусов. Программы и скрипты не пишу.</p>
+      </div>
+    </div>
+    <div class="assistant-suggestions" id="assistantSuggestions" aria-label="Быстрые вопросы" data-i18n-label>
+      <button type="button" data-question="start" data-i18n>Как проверить файл?</button>
+      <button type="button" data-question="detections" data-i18n>Что значат детекты?</button>
+      <button type="button" data-question="next" data-i18n>Что значит 0 детектов?</button>
+    </div>
+    <div class="assistant-notice" id="assistantNotice" role="status" aria-live="polite" hidden></div>
+    <form class="assistant-form" id="assistantForm" autocomplete="off">
+      <label class="assistant-sr-only" for="assistantInput" data-i18n>Ваш вопрос помощнику</label>
+      <div class="assistant-composer">
+        <textarea id="assistantInput" rows="1" maxlength="2000" placeholder="Задайте вопрос…" data-i18n-placeholder></textarea>
+        <button class="assistant-send" id="assistantSend" type="submit" aria-label="Отправить сообщение" title="Отправить" disabled data-i18n-title data-i18n-label>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5m-6 6 6-6 6 6" /></svg>
+        </button>
+      </div>
+      <div class="assistant-compose-footer"><span id="assistantHint" data-i18n>Enter — отправить · Shift+Enter — новая строка</span><button id="assistantStop" type="button" hidden data-i18n>Остановить</button></div>
+      <p class="assistant-privacy" data-i18n>В NVIDIA передаются сообщения и данные отчёта, не сам файл. ИИ не гарантирует безопасность.</p>
+    </form>
+  </section>
+  <span class="assistant-sr-only" id="assistantAnnouncement" aria-live="polite"></span>
+
+  <div class="scan-modal" id="scanModal" hidden>
+    <div class="scan-modal-card">
+      <div class="scan-modal-title" id="modalTitle" data-i18n>Загрузка и проверка</div>
+      <div class="scan-modal-target" id="modalTarget"></div>
+      <div class="progress-track">
+        <div class="progress-fill" id="progressFill"></div>
+      </div>
+      <div class="scan-modal-row">
+        <span id="modalStatus" data-i18n>Отправка на сервер...</span>
+        <span id="modalPercent">0%</span>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="/verdict.js"></script>
+  <script type="module" src="/script.js"></script>
+  <script type="module" src="/glass.js"></script>
+</body>
+</html>
