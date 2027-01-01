@@ -11,6 +11,10 @@ export function getLocale() {
   return locales[language];
 }
 
+export function getLanguage() {
+  return language;
+}
+
 export function t(text, values = {}) {
   const translated = language === 'ru' ? text : messages[text]?.[language === 'uk' ? 0 : 1] ?? text;
   return translated.replace(/\{(\w+)\}/g, (match, key) => values[key] ?? match);
@@ -239,6 +243,16 @@ const messages = {
   'Начат новый диалог.': ['Розпочато нову розмову.', 'New conversation started.'],
   'Уточнение остановлено. Тип можно выбрать вручную или написать в чате.': ['Уточнення зупинено. Тип можна вибрати вручну або вказати в чаті.', 'Type lookup stopped. Select the type manually or describe it in chat.'],
   'Запрос остановлен. Можно повторить вопрос.': ['Запит зупинено. Можна повторити запитання.', 'Request stopped. You can retry your question.'],
+  'Язык изменён. Повторите вопрос, чтобы получить ответ на выбранном языке.': ['Мову змінено. Повторіть запитання, щоб отримати відповідь вибраною мовою.', 'Language changed. Retry your question to receive a reply in the selected language.'],
+  'Можно ли скачивать и запускать этот файл? Дай понятный вердикт по текущему отчёту.': ['Чи можна завантажувати й запускати цей файл? Дай зрозумілий висновок за поточним звітом.', 'Can I download and run this file? Give me a clear verdict based on the current report.'],
+  'Объясни результаты антивирусов в отчёте. Что здесь важно и есть ли реальные признаки угрозы?': ['Поясни результати антивірусів у звіті. Що тут важливо та чи є реальні ознаки загрози?', 'Explain the antivirus results in the report. What matters here, and are there actual signs of a threat?'],
+  'Что мне делать дальше с этим файлом, учитывая текущие результаты?': ['Що мені робити далі з цим файлом з огляду на поточні результати?', 'What should I do next with this file given the current results?'],
+  'Как проверить файл в ScanCore?': ['Як перевірити файл у ScanCore?', 'How do I scan a file in ScanCore?'],
+  'Что значат детекты антивирусов и как читать отчёт?': ['Що означають спрацювання антивірусів і як читати звіт?', 'What do antivirus detections mean, and how do I read the report?'],
+  'Если у файла 0 детектов, можно ли его безопасно запускать?': ['Якщо у файлу 0 спрацювань, чи можна його безпечно запускати?', 'If a file has 0 detections, is it safe to run?'],
+  'Это установщик': ['Це інсталятор', 'It is an installer'],
+  'Это программа': ['Це програма', 'It is a program'],
+  'Это чит': ['Це чит', 'It is a cheat'],
   'Категория изменена. Следующий вопрос будет оцениваться с новым контекстом.': ['Категорію змінено. Наступне запитання врахує новий контекст.', 'Category changed. Your next question will use the new context.'],
   'Открыт не файловый отчёт. Можно задать общие вопросы.': ['Відкрито звіт не про файл. Можна поставити загальні запитання.', 'This is not a file report. You can ask general safety questions.'],
   'Открыт другой файл. Для него начат отдельный диалог.': ['Відкрито інший файл. Для нього розпочато окрему розмову.', 'A different file is open. A separate conversation has been started.'],

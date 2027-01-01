@@ -71,41 +71,41 @@ export async function inspectUpload(file) {
 }
 
 const categoryAliases = [
-  ['installer', /^(?:установщик|инсталлятор|инсталлер|установка|installer|setup)(?:\s+(?:программы|софта|приложения|чита|трейнера|игры))?$/u],
+  ['installer', /^(?:установщик|инсталлятор|инсталлер|установка|інсталятор|інсталер|встановлювач|installer|setup)(?:\s+(?:программы|програми|софта|приложения|чита|трейнера|игры|гри))?$/u],
   ['cheat', /^(?:чит|читы|трейнер|мод|модификация|cheat|trainer|mod)(?:\s+для\s+.{1,50})?$/u],
-  ['application', /^(?:программа|приложение|утилита|софт|исполняемый файл|application|app|program)$/u],
+  ['application', /^(?:программа|програма|приложение|утилита|утиліта|софт|исполняемый файл|виконуваний файл|application|app|program)$/u],
   ['script', /^(?:скрипт|сценарий|батник|бат файл|batch|script|bat|cmd|powershell|python)(?:\s+(?:файл|скрипт))?$/u],
-  ['archive', /^(?:архив|archive|zip|rar|7z)$/u],
-  ['document', /^(?:документ|текстовый файл|таблица|document|pdf)$/u]
+  ['archive', /^(?:архив|архів|archive|zip|rar|7z)$/u],
+  ['document', /^(?:документ|текстовый файл|текстовий файл|таблица|таблиця|document|pdf)$/u]
 ];
 
 export function parseCategoryMessage(message, current = null) {
   const text = message.normalize('NFKC').toLowerCase().replace(/\p{Cf}/gu, '').replace(/[«»"']/g, '').replace(/\s+/g, ' ').trim().replace(/[.!]+$/, '');
   const confirmation = text.replace(/,/g, ' ').replace(/\s+/g, ' ').trim();
-  if (current && !current.confirmed && /^(?:да|ага|верно|правильно|всё верно|все верно|подтверждаю|да верно|да правильно|yes|correct|confirm)$/.test(confirmation) && current.id !== 'custom') return { id: current.id, customCategory: '', description: current.description || '' };
+  if (current && !current.confirmed && /^(?:да|так|ага|авжеж|верно|правильно|всё верно|все верно|усе правильно|все правильно|подтверждаю|підтверджую|да верно|да правильно|так правильно|yes|correct|confirm)$/.test(confirmation) && current.id !== 'custom') return { id: current.id, customCategory: '', description: current.description || '' };
   if (text.includes('?')) return null;
-  const cleaned = text.replace(/^(?:(?:нет|да|ну)[, ]+|на самом деле\s+)/, '').replace(/^я (?:имею|имел) в виду[, ]+/, '');
-  const prefix = cleaned.match(/^(?:(?:это|данный файл это|файл это|it is|its)\s+|(?:(?:тип|категория)(?:\s+файла)?\s*[:—-]\s*)|(?:(?:поменяй|измени|смени|укажи|поставь|выбери|установи)\s+(?:тип|категорию)(?:\s+файла)?\s+(?:на\s+)?))/u);
+  const cleaned = text.replace(/^(?:(?:нет|ні|да|так|ну)[, ]+|на самом деле\s+|насправді\s+)/, '').replace(/^я (?:имею|имел) в виду[, ]+/, '');
+  const prefix = cleaned.match(/^(?:(?:это|це|данный файл это|цей файл це|файл это|файл це)\s+|(?:it is|its|this is)\s+(?:(?:a|an)\s+)?|(?:(?:тип|категория|категорія)(?:\s+(?:файла|файлу))?\s*[:—-]\s*)|(?:(?:поменяй|измени|смени|укажи|поставь|выбери|установи|зміни|вкажи|постав|обери|встанови)\s+(?:тип|категорию|категорію)(?:\s+(?:файла|файлу))?\s+(?:на\s+)?))/u);
   const value = (prefix ? cleaned.slice(prefix[0].length) : cleaned).trim();
-  if (value.length > 300 || /(?:^|\s)(?:не|неужели|может|почему|зачем|можно|стоит|если|вердикт|оцени|проверь|скачивать|запускать)(?:\s|$)|[;{}<>]/u.test(value)) return null;
+  if (value.length > 300 || /(?:^|\s)(?:не|неужели|может|почему|зачем|можно|можна|стоит|варто|если|якщо|вердикт|оцени|оціни|проверь|перевір|скачивать|завантажувати|запускать|запускати)(?:\s|$)|[;{}<>]/u.test(value)) return null;
   const description = value.replace(/[\r\n]/g, ' ');
   for (const [id, pattern] of categoryAliases) {
     if (pattern.test(value)) return { id, customCategory: '', description };
   }
   if (prefix || /^(?:кряк|крякнут|crack|патч|patch|чит|трейнер|trainer|cheat|мод\s|лоадер|loader)/u.test(value)) {
     const extendedAliases = [
-      ['installer', /^(?:установщик|инсталлятор|инсталлер|installer|setup)(?:\s|$)/u],
+      ['installer', /^(?:установщик|инсталлятор|инсталлер|інсталятор|інсталер|встановлювач|installer|setup)(?:\s|$)/u],
       ['cheat', /^(?:кряк\p{L}*|чит\p{L}*|трейнер\p{L}*|мод|модификация|активатор|патч|лоадер|cheat|trainer|mod|crack|cracked|keygen|patch|loader)(?:\s|$)/u],
-      ['application', /^(?:программа|приложение|утилита|софт|application|program)(?:\s|$)/u],
+      ['application', /^(?:программа|програма|приложение|утилита|утиліта|софт|application|program)(?:\s|$)/u],
       ['script', /^(?:скрипт|сценарий|батник|script|batch)(?:\s|$)/u],
-      ['archive', /^(?:архив|archive)(?:\s|$)/u],
-      ['document', /^(?:документ|таблица|document)(?:\s|$)/u]
+      ['archive', /^(?:архив|архів|archive)(?:\s|$)/u],
+      ['document', /^(?:документ|таблица|таблиця|document)(?:\s|$)/u]
     ];
     for (const [id, pattern] of extendedAliases) {
       if (pattern.test(value)) return { id, customCategory: '', description };
     }
   }
-  if (prefix && /^(?:тип|категория|поменяй|измени|смени|укажи|поставь|выбери|установи)/.test(prefix[0]) && value.length > 0 && value.length <= 100 && !/[\n{}<>;]/.test(value)) {
+  if (prefix && /^(?:тип|категория|категорія|поменяй|измени|смени|укажи|поставь|выбери|установи|зміни|вкажи|постав|обери|встанови)/.test(prefix[0]) && value.length > 0 && value.length <= 100 && !/[\n{}<>;]/.test(value)) {
     return { id: 'custom', customCategory: value, description };
   }
   return null;

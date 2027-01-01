@@ -1,6 +1,6 @@
 import { detectFileType, fileCategories } from './file-types.js';
 import { byId, element, label as uiLabel, postJson } from './ui.js';
-import { t } from './i18n.js';
+import { t, getLanguage } from './i18n.js';
 
 const launcher = byId('assistantLauncher');
 const unread = byId('assistantUnread');
@@ -290,7 +290,7 @@ function clearConversation(text = '') {
 }
 
 function chatData(data = snapshot()) {
-  return { category: report ? category.value : 'application', customCategory: customCategory.value.trim(), categoryConfirmed, filePurpose: report ? filePurpose : '', context: '', analysis: data };
+  return { language: getLanguage(), category: report ? category.value : 'application', customCategory: customCategory.value.trim(), categoryConfirmed, filePurpose: report ? filePurpose : '', context: '', analysis: data };
 }
 
 function beginRequest(kind, details = {}) {
@@ -556,7 +556,7 @@ suggestions.addEventListener('click', event => {
   const button = event.target.closest('button[data-question]');
   if (!button) return;
   const questions = report ? { start: 'Можно ли скачивать и запускать этот файл? Дай понятный вердикт по текущему отчёту.', detections: 'Объясни результаты антивирусов в отчёте. Что здесь важно и есть ли реальные признаки угрозы?', next: 'Что мне делать дальше с этим файлом, учитывая текущие результаты?' } : { start: 'Как проверить файл в ScanCore?', detections: 'Что значат детекты антивирусов и как читать отчёт?', next: 'Если у файла 0 детектов, можно ли его безопасно запускать?' };
-  sendMessage(questions[button.dataset.question]);
+  sendMessage(t(questions[button.dataset.question]));
 });
 const categoryChanged = () => {
   cancelRequest();
@@ -575,7 +575,7 @@ typeActions.addEventListener('click', event => {
   const button = event.target.closest('button[data-category]');
   if (!button || !report) return;
   const confirmations = { installer: 'Это установщик', application: 'Это программа', cheat: 'Это чит' };
-  sendMessage(confirmations[button.dataset.category]);
+  sendMessage(t(confirmations[button.dataset.category]));
 });
 document.addEventListener('scancore:report', event => {
   const next = event.detail;
@@ -646,6 +646,7 @@ window.addEventListener('resize', updateViewport);
 window.visualViewport?.addEventListener('resize', updateViewport);
 window.visualViewport?.addEventListener('scroll', updateViewport);
 document.addEventListener('scancore:language', () => {
+  if (activeRequest?.kind === 'chat') cancelRequest('Язык изменён. Повторите вопрос, чтобы получить ответ на выбранном языке.');
   refresh();
   setNotice(noticeState.text, noticeState.tone, noticeState.retry);
   launcher.setAttribute('aria-label', t(panel.hidden ? 'Открыть помощника NVIDIA' : 'Свернуть помощника NVIDIA'));
