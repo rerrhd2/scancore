@@ -8,7 +8,7 @@ WIDTH = 960
 HEIGHT = 540
 FRAMES = 96
 FRAME_MS = 80
-OUTPUT = Path(__file__).resolve().parent
+OUTPUT = Path(__file__).resolve().parent.parent / 'public' / 'assets' / 'backgrounds'
 
 
 def create_frame(index):

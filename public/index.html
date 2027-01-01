@@ -9,29 +9,29 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="icon" type="image/svg+xml" href="/Icons/icon.svg" />
-  <link rel="stylesheet" href="/style.css" />
-  <link rel="stylesheet" href="/glass.css" />
-  <link rel="stylesheet" href="/assistant.css" />
+  <link rel="icon" type="image/svg+xml" href="/assets/icons/icon.svg" />
+  <link rel="stylesheet" href="/styles/style.css" />
+  <link rel="stylesheet" href="/styles/glass.css" />
+  <link rel="stylesheet" href="/styles/assistant.css" />
 </head>
 <body>
   <div class="ambient" aria-hidden="true"></div>
   <div class="app-shell">
     <header class="topbar">
       <a class="brand" href="#" id="brandHome" aria-label="ScanCore">
-        <img class="brand-logo" src="/Icons/icon.svg" alt="" />
+        <img class="brand-logo" src="/assets/icons/icon.svg" alt="" />
         <span>ScanCore</span>
       </a>
 
       <label class="header-search" for="headerSearch">
-        <img src="/Icons/search.svg" alt="" />
+        <img src="/assets/icons/search.svg" alt="" />
         <input id="headerSearch" type="search" placeholder="Найти отчёт по хэшу" aria-label="Поиск по хэшу файла"  data-i18n-placeholder data-i18n-label />
         <kbd>Ctrl K</kbd>
       </label>
 
       <div class="account-menu">
         <button class="account-btn" id="accountBtn" type="button" aria-label="Профиль" title="Профиль" aria-expanded="false" aria-controls="accountDropdown" data-i18n-title data-i18n-label>
-          <img src="/Icons/account.svg" alt="" />
+          <img src="/assets/icons/account.svg" alt="" />
         </button>
 
         <div class="account-dropdown" id="accountDropdown" hidden>
@@ -63,29 +63,29 @@
 
     <main class="main-content" id="scannerView">
       <div class="hero-copy">
-        <div class="hero-title-row"><img class="hero-logo" src="/Icons/icon.svg" alt="" /><h1>ScanCore</h1></div>
+        <div class="hero-title-row"><img class="hero-logo" src="/assets/icons/icon.svg" alt="" /><h1>ScanCore</h1></div>
         <p class="hero-description" data-i18n>Проверка файлов, ссылок и хэшей</p>
       </div>
 
       <section class="scanner-card" aria-label="Сканер угроз" data-i18n-label>
         <div class="tabs" role="tablist" aria-label="Тип проверки" data-i18n-label>
           <button class="tab active" data-mode="file" role="tab" aria-selected="true" aria-controls="filePanel">
-            <img src="/Icons/file.svg" alt="" />
+            <img src="/assets/icons/file.svg" alt="" />
             <span data-i18n>Файл</span>
           </button>
           <button class="tab" data-mode="url" role="tab" aria-selected="false" aria-controls="inputPanel">
-            <img src="/Icons/link.svg" alt="" />
+            <img src="/assets/icons/link.svg" alt="" />
             <span>URL</span>
           </button>
           <button class="tab" data-mode="search" role="tab" aria-selected="false" aria-controls="inputPanel">
-            <img src="/Icons/search.svg" alt="" />
+            <img src="/assets/icons/search.svg" alt="" />
             <span data-i18n>Поиск</span>
           </button>
         </div>
 
         <div class="file-panel" id="filePanel" role="tabpanel">
           <div class="upload-icon scanner-icon" aria-hidden="true">
-            <img src="/Icons/file.svg" alt="" />
+            <img src="/assets/icons/file.svg" alt="" />
           </div>
           <p class="dropzone-title" data-i18n>Перетащите файл сюда</p>
           <p class="dropzone-subtitle" data-i18n>или выберите его на устройстве</p>
@@ -97,7 +97,7 @@
         <div class="input-panel" id="inputPanel" role="tabpanel" hidden>
           <div class="input-panel-copy">
             <span class="input-panel-icon scanner-icon" aria-hidden="true">
-              <img id="inputPanelIcon" src="/Icons/link.svg" alt="" />
+              <img id="inputPanelIcon" src="/assets/icons/link.svg" alt="" />
             </span>
             <h2 id="inputPanelTitle" data-i18n>Проверка ссылки</h2>
             <p id="inputPanelDescription" data-i18n>Вставьте URL, домен или IP-адрес для анализа</p>
@@ -185,7 +185,7 @@
 
   <div class="assistant-scrim" id="assistantScrim" aria-hidden="true" hidden></div>
   <button class="assistant-launcher" id="assistantLauncher" type="button" aria-label="Открыть помощника NVIDIA" aria-controls="assistantPanel" aria-expanded="false" title="Помощник NVIDIA. Кружок можно перетаскивать." data-i18n-title data-i18n-label>
-    <img src="/Icons/nvidia-assistant.webp" alt="" draggable="false" />
+    <img src="/assets/icons/nvidia-assistant.webp" alt="" draggable="false" />
     <span class="assistant-launcher-badge" aria-hidden="true">AI</span>
     <span class="assistant-unread" id="assistantUnread" aria-hidden="true" hidden>1</span>
   </button>
@@ -193,7 +193,7 @@
   <section class="assistant-window" id="assistantPanel" role="dialog" aria-modal="false" aria-labelledby="assistantTitle" tabindex="-1" hidden>
     <header class="assistant-header" id="assistantDragHandle" title="Перетащите заголовок, чтобы переместить чат" data-i18n-title>
       <div class="assistant-brand">
-        <img class="assistant-avatar" src="/Icons/nvidia-assistant.webp" alt="" draggable="false" />
+        <img class="assistant-avatar" src="/assets/icons/nvidia-assistant.webp" alt="" draggable="false" />
         <div><h2 id="assistantTitle" data-i18n>Помощник ScanCore</h2><p>NVIDIA · Nemotron 3.5 Lightning</p></div>
       </div>
       <div class="assistant-actions">
@@ -212,7 +212,7 @@
 
     <div class="assistant-context">
       <div class="assistant-file-row">
-        <img src="/Icons/file.svg" alt="" />
+        <img src="/assets/icons/file.svg" alt="" />
         <div><strong id="assistantFileName">Файл пока не выбран</strong><span id="assistantFileStatus" data-i18n>Могу объяснить проверку и ответить на вопросы</span></div>
       </div>
       <div class="assistant-file-options" id="assistantFileOptions" hidden>
@@ -240,7 +240,7 @@
 
     <div class="assistant-thread" id="assistantMessages" role="log" aria-label="Диалог с помощником" aria-live="polite" aria-relevant="additions" data-i18n-label>
       <div class="assistant-welcome" id="assistantWelcome">
-        <span class="assistant-welcome-icon"><img src="/Icons/nvidia-assistant.webp" alt="" draggable="false" /></span>
+        <span class="assistant-welcome-icon"><img src="/assets/icons/nvidia-assistant.webp" alt="" draggable="false" /></span>
         <h3 data-i18n>Разберёмся вместе</h3>
         <p id="assistantWelcomeText" data-i18n>Помогу с ScanCore, проверкой файлов и результатами антивирусов. Программы и скрипты не пишу.</p>
       </div>
@@ -279,8 +279,8 @@
     </div>
   </div>
 
-  <script type="module" src="/verdict.js"></script>
-  <script type="module" src="/script.js"></script>
-  <script type="module" src="/glass.js"></script>
+  <script type="module" src="/scripts/assistant.js"></script>
+  <script type="module" src="/scripts/scanner.js"></script>
+  <script type="module" src="/scripts/glass.js"></script>
 </body>
 </html>

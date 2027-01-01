@@ -22,7 +22,7 @@ button, label, a { touch-action: manipulation; }
   inset: 0;
   overflow: hidden;
   pointer-events: none;
-  background: #0b1019 url('/background.gif') center / cover no-repeat;
+  background: #0b1019 url('/assets/backgrounds/background.gif') center / cover no-repeat;
 }
 
 .app-shell { min-height: 100svh; background: transparent; padding: 28px 0 0; }
@@ -285,7 +285,7 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outlin
   .vendors-header { padding: 17px 13px; font-size: 10px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .ambient { background-image: url('/background.png'); }
+  .ambient { background-image: url('/assets/backgrounds/background.png'); }
   *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
 }
 @media (prefers-reduced-transparency: reduce) {

@@ -1,5 +1,5 @@
 import { chatPrompt, classificationPrompt, securityPrompt, reportGroundingPrompt, policyReplies, getInputRefusal, getOutputRefusal, hasPromptOverride, safeChatHistory } from './ai-policy.js';
-import { fileCategories as categories, fileExtension, parseCategoryMessage } from '../file-types.js';
+import { fileCategories as categories, fileExtension, parseCategoryMessage } from '../../public/scripts/file-types.js';
 import { summarizeReport, allowedReportVerdicts, asksForVerdict, reportAssessment } from './report-summary.js';
 
 export const AI_MODEL = 'nvidia/nemotron-3.5-lightning-30b-a3b';

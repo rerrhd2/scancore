@@ -1,4 +1,4 @@
-import { readUploadForm } from '../../lib/file-upload.js';
+import { readUploadForm } from '../../server/lib/file-upload.js';
 
 export async function onRequest({ request, env }) {
   const key = env.VT_API_KEY;

@@ -15,7 +15,7 @@ echo Open the address printed below in your browser.
 echo Keep this window open. Press Ctrl+C to stop the server.
 echo.
 
-node server.js
+node server/index.js
 set "exitCode=%errorlevel%"
 if not "%exitCode%"=="0" (
   echo.

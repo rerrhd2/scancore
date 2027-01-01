@@ -592,7 +592,7 @@ function updateScanMode() {
   panelTitle.textContent = t(title);
   panelDesc.textContent = t(description);
   targetInput.placeholder = t(placeholder);
-  panelIcon.src = '/Icons/' + icon + '.svg';
+  panelIcon.src = '/assets/icons/' + icon + '.svg';
 }
 
 for (const tab of tabs) {

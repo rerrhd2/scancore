@@ -5,7 +5,8 @@ import { fileURLToPath } from 'node:url';
 import { handleVerdictRequest, handleChatRequest } from './lib/ai-verdict.js';
 import { readUploadForm } from './lib/file-upload.js';
 
-const root = path.dirname(fileURLToPath(import.meta.url));
+const root = fileURLToPath(new URL('../', import.meta.url));
+const publicRoot = path.join(root, 'public');
 const mime = {
   '.html': 'text/html; charset=utf-8',
   '.css': 'text/css; charset=utf-8',
@@ -162,9 +163,8 @@ const server = http.createServer((req, res) => {
 });
 
 function publicFile(pathname) {
-  if (pathname === '/' || pathname.startsWith('/gui/')) return path.join(root, 'index.html');
-  if (['/index.html', '/style.css', '/script.js', '/verdict.js', '/file-types.js', '/ui.js', '/i18n.js', '/assistant.css', '/glass.css', '/glass.js', '/background.gif', '/background.png'].includes(pathname)) return path.join(root, pathname);
-  if (/^\/Icons\/[a-zA-Z0-9_-]+\.(svg|png|jpg|ico|webp)$/i.test(pathname)) return path.join(root, pathname);
+  if (pathname === '/' || pathname.startsWith('/gui/')) return path.join(publicRoot, 'index.html');
+  if (pathname === '/index.html' || /^\/(?:styles\/[a-z0-9_-]+\.css|scripts\/[a-z0-9_-]+\.js|assets\/(?:icons|backgrounds)\/[a-z0-9_-]+\.(?:svg|png|jpg|ico|webp|gif))$/i.test(pathname)) return path.join(publicRoot, pathname.slice(1));
   return null;
 }
 

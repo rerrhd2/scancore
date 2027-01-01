@@ -1,4 +1,4 @@
-import { inspectUpload, MAX_FILE_BYTES } from '../file-types.js';
+import { inspectUpload, MAX_FILE_BYTES } from '../../public/scripts/file-types.js';
 
 function uploadError(status, message) {
   return Object.assign(new Error(message), { status });
