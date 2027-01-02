@@ -87,14 +87,13 @@
 .assistant-send:disabled { opacity: .3; cursor: default; }
 .assistant-compose-footer { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 23px; color: #7e93b2; font-size: 9px; line-height: 1.5; }
 .assistant-compose-footer button { padding: 3px 0; border: 0; color: #c0d3ee; background: transparent; font: inherit; font-size: 10px; cursor: pointer; }
-.assistant-privacy { margin: 3px 0 0; color: #7388a6; font-size: 9px; line-height: 1.6; }
 .assistant-window.is-fullscreen .assistant-thread { padding-right: max(24px, calc((100% - 860px) / 2)); padding-left: max(24px, calc((100% - 860px) / 2)); }
 .assistant-window.is-fullscreen .assistant-context, .assistant-window.is-fullscreen .assistant-form, .assistant-window.is-fullscreen .assistant-suggestions { padding-right: max(24px, calc((100% - 860px) / 2)); padding-left: max(24px, calc((100% - 860px) / 2)); }
 .assistant-window.is-fullscreen .assistant-notice { margin-right: max(24px, calc((100% - 860px) / 2)); margin-left: max(24px, calc((100% - 860px) / 2)); }
 .assistant-window.is-fullscreen .assistant-message-text { font-size: 14px; }
 .assistant-window.is-fullscreen .assistant-file-options { grid-template-columns: auto minmax(160px, 280px); }
 .assistant-window.is-fullscreen .assistant-composer textarea { font-size: 14px; }
-.assistant-window.is-short .assistant-suggestions, .assistant-window.is-short .assistant-privacy { display: none; }
+.assistant-window.is-short .assistant-suggestions { display: none; }
 .assistant-window.is-short .assistant-header { padding-top: 9px; padding-bottom: 9px; }
 .assistant-window.is-short .assistant-context { max-height: 86px; padding-top: 8px; padding-bottom: 8px; overflow-y: auto; }
 .assistant-window.is-short .assistant-thread { min-height: 32px; padding-top: 10px; padding-bottom: 8px; }

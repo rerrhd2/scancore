@@ -212,7 +212,7 @@
     <div class="assistant-context">
       <div class="assistant-file-row">
         <img src="/assets/icons/file.svg" alt="" />
-        <div><strong id="assistantFileName">Файл пока не выбран</strong><span id="assistantFileStatus" data-i18n>Могу объяснить проверку и ответить на вопросы</span></div>
+        <div><strong id="assistantFileName">Файл пока не выбран</strong><span id="assistantFileStatus" hidden></span></div>
       </div>
       <div class="assistant-file-options" id="assistantFileOptions" hidden>
         <label for="assistantCategory" data-i18n>Категория</label>
@@ -241,7 +241,7 @@
       <div class="assistant-welcome" id="assistantWelcome">
         <span class="assistant-welcome-icon"><img src="/assets/icons/nvidia-assistant.webp" alt="" draggable="false" /></span>
         <h3 data-i18n>Разберёмся вместе</h3>
-        <p id="assistantWelcomeText" data-i18n>Помогу с ScanCore, проверкой файлов и результатами антивирусов. Программы и скрипты не пишу.</p>
+        <p id="assistantWelcomeText" data-i18n>Помогу со ScanCore, проверкой файлов и результатами антивирусов.</p>
       </div>
     </div>
     <div class="assistant-suggestions" id="assistantSuggestions" aria-label="Быстрые вопросы" data-i18n-label>
@@ -258,8 +258,7 @@
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5m-6 6 6-6 6 6" /></svg>
         </button>
       </div>
-      <div class="assistant-compose-footer"><span id="assistantHint" data-i18n>Enter — отправить · Shift+Enter — новая строка</span><button id="assistantStop" type="button" hidden data-i18n>Остановить</button></div>
-      <p class="assistant-privacy" data-i18n>В NVIDIA передаются сообщения и данные отчёта, не сам файл. ИИ не гарантирует безопасность.</p>
+      <div class="assistant-compose-footer" id="assistantComposeFooter" hidden><span id="assistantHint"></span><button id="assistantStop" type="button" hidden data-i18n>Остановить</button></div>
     </form>
   </section>
   <span class="assistant-sr-only" id="assistantAnnouncement" aria-live="polite"></span>

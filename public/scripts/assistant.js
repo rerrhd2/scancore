@@ -28,6 +28,7 @@ const input = byId('assistantInput');
 const sendButton = byId('assistantSend');
 const stopButton = byId('assistantStop');
 const hint = byId('assistantHint');
+const composeFooter = byId('assistantComposeFooter');
 const announcement = byId('assistantAnnouncement');
 const labels = { safe: 'Низкий риск по отчёту', suspicious: 'Требует внимания', dangerous: 'Высокий риск по отчёту', insufficient_data: 'Недостаточно данных' };
 const actions = { safe: 'Детектов не обнаружено', suspicious: 'На свой страх и риск', dangerous: 'Запускать небезопасно', insufficient_data: 'Дождитесь завершения проверки' };
@@ -148,7 +149,8 @@ function refresh() {
   const needsCategory = Boolean(report && category.value === 'custom' && !customCategory.value.trim());
   fileName.textContent = currentFileName() || t(report ? 'Отчёт о файле' : 'Файл пока не выбран');
   fileName.title = fileName.textContent;
-  fileStatus.textContent = !report ? t('Вопросы о ScanCore и безопасности файлов')
+  fileStatus.hidden = !report;
+  fileStatus.textContent = !report ? ''
     : !count ? t('Пока нет результатов — вердикт ещё недоступен')
       : report.isPending ? t('Анализ идёт · готово проверок: {count}', { count }) : t('Проверка завершена · {count} проверок', { count });
 
@@ -170,8 +172,9 @@ function refresh() {
   sendButton.disabled = busy || !input.value.trim();
   stopButton.hidden = !activeRequest;
   form.setAttribute('aria-busy', String(Boolean(activeRequest)));
-  hint.textContent = t(busy ? 'Nemotron готовит ответ…' : activeRequest?.kind === 'classification' ? 'Уточняю тип .exe. Вы уже можете написать сообщение.' : needsCategory ? 'Укажите категорию или напишите её в чат' : 'Enter — отправить · Shift+Enter — новая строка');
-  welcomeText.textContent = t(report ? 'Тип файла определяется автоматически. Можно уточнить его сообщением «Это установщик», спросить о скачивании или разобрать результаты проверки.' : 'Помогу с ScanCore, проверкой файлов и результатами антивирусов. Программы и скрипты не пишу.');
+  hint.textContent = t(busy ? 'Nemotron готовит ответ…' : activeRequest?.kind === 'classification' ? 'Уточняю тип .exe. Вы уже можете написать сообщение.' : needsCategory ? 'Укажите категорию или напишите её в чат' : '');
+  composeFooter.hidden = !hint.textContent && !activeRequest;
+  welcomeText.textContent = t(report ? 'Тип файла определяется автоматически. Можно уточнить его сообщением «Это установщик», спросить о скачивании или разобрать результаты проверки.' : 'Помогу со ScanCore, проверкой файлов и результатами антивирусов.');
   const prompts = report ? ['Можно скачивать?', 'Объясни детекты', 'Что делать дальше?'] : ['Как проверить файл?', 'Что значат детекты?', 'Что значит 0 детектов?'];
   [...suggestions.querySelectorAll('button')].forEach((button, index) => {
     button.textContent = t(prompts[index]);
